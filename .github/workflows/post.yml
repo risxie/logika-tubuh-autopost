@@ -14,6 +14,7 @@ permissions:
 jobs:
   post:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     environment: ig-publish   # tambahkan Required reviewers = kamu, jadi tiap run menunggu klik Approve
     steps:
       - uses: actions/checkout@v4
