@@ -3,6 +3,7 @@
 Pakai:  python publish.py queue/001-salam-kenal [--dry-run] [--skip-url-check]
 Env:    IG_TOKEN (secret), IG_USER_ID, GITHUB_REPOSITORY, GITHUB_SHA/GITHUB_REF_NAME
 Token TIDAK PERNAH dicetak. Tanpa --dry-run, meta.json harus "approved": true.
+Opsional: meta.json "video" dan "cover" (nama file, default video.mp4 / cover.jpg).
 Opsional: meta.json "publish_at" (ISO 8601 dengan zona, mis. "2026-12-16T19:00:00+07:00").
   Setelah run di-Approve, skrip menunggu sampai jam itu lalu memposting. Approve harus
   diklik paling awal 5 jam 45 menit sebelum jam tayang (batas 6 jam per job GitHub).
@@ -85,8 +86,10 @@ def main():
     cap = (d / "caption.txt").read_text(encoding="utf-8").strip()
     meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
     reels = meta.get("type") == "REELS"
-    img = d / ("cover.jpg" if reels else "image.jpg")
-    vid = d / "video.mp4"
+    cover_name = meta.get("cover", "cover.jpg") if reels else "image.jpg"
+    video_name = meta.get("video", "video.mp4")
+    img = d / cover_name
+    vid = d / video_name
     posted = d / "posted.json"
 
     if posted.exists(): die(f"sudah pernah diposting: {posted.read_text()}")
@@ -94,10 +97,11 @@ def main():
     if HASHTAG not in cap: die("caption wajib memuat #logikatubuh")
     if len(cap) > 2200: die("caption lebih dari 2200 karakter")
     pub_at = parse_publish_at(meta)
+    if not img.exists(): die(f"{cover_name} tidak ada")
     w, h = jpeg_size(img)
     ratio = w / h
     if reels:
-        if not vid.exists(): die("video.mp4 tidak ada")
+        if not vid.exists(): die(f"{video_name} tidak ada")
         if vid.stat().st_size > 300_000_000: die("video > 300MB")
         if meta.get("needs_final_audio"): die('meta "needs_final_audio": true — VO final belum dipasang')
         if not (0.5 <= ratio <= 0.6): die(f"cover {w}x{h} bukan 9:16")
@@ -107,8 +111,9 @@ def main():
 
     repo = os.environ.get("GITHUB_REPOSITORY", "OWNER/REPO")
     ref = os.environ.get("GITHUB_SHA") or os.environ.get("GITHUB_REF_NAME", "main")
-    media = "video.mp4" if reels else "image.jpg"
-    url = f"https://raw.githubusercontent.com/{repo}/{ref}/{d.as_posix()}/{media}"
+    media = video_name if reels else "image.jpg"
+    q = lambda name: urllib.parse.quote(f"{d.as_posix()}/{name}")
+    url = f"https://raw.githubusercontent.com/{repo}/{ref}/{q(media)}"
     print("URL gambar:", url)
     if not a.skip_url_check:
         try:
@@ -129,7 +134,7 @@ def main():
     uid = os.environ.get("IG_USER_ID") or die("IG_USER_ID belum diisi")
     if reels:
         p = {"media_type": "REELS", "video_url": url, "caption": cap, "share_to_feed": "true"}
-        cu = f"https://raw.githubusercontent.com/{repo}/{ref}/{d.as_posix()}/cover.jpg"
+        cu = f"https://raw.githubusercontent.com/{repo}/{ref}/{q(cover_name)}"
         p["cover_url"] = cu
     else:
         p = {"image_url": url, "caption": cap}
