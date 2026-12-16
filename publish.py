@@ -3,13 +3,18 @@
 Pakai:  python publish.py queue/001-salam-kenal [--dry-run] [--skip-url-check]
 Env:    IG_TOKEN (secret), IG_USER_ID, GITHUB_REPOSITORY, GITHUB_SHA/GITHUB_REF_NAME
 Token TIDAK PERNAH dicetak. Tanpa --dry-run, meta.json harus "approved": true.
+Opsional: meta.json "publish_at" (ISO 8601 dengan zona, mis. "2026-12-16T19:00:00+07:00").
+  Setelah run di-Approve, skrip menunggu sampai jam itu lalu memposting. Approve harus
+  diklik paling awal 5 jam 45 menit sebelum jam tayang (batas 6 jam per job GitHub).
 """
 import argparse, json, os, pathlib, struct, sys, time, urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timezone
 
 HOST = os.environ.get("IG_GRAPH_HOST", "https://graph.facebook.com")
 VER = os.environ.get("IG_GRAPH_VERSION", "v23.0")
 DISCLAIMER = "Info ini bersifat edukasi umum"
 HASHTAG = "#logikatubuh"
+MAX_WAIT_S = 5.75 * 3600
 
 def die(msg):
     print("ERROR:", msg); sys.exit(1)
@@ -43,6 +48,33 @@ def call(method, path, params):
         body = e.read().decode("utf-8", "replace").replace(token, "***")
         die(f"Graph API {e.code}: {body}")
 
+def parse_publish_at(meta):
+    pa = meta.get("publish_at")
+    if not pa:
+        return None
+    try:
+        t = datetime.fromisoformat(pa)
+    except ValueError:
+        die(f'publish_at "{pa}" bukan format ISO 8601')
+    if t.tzinfo is None:
+        die(f'publish_at "{pa}" wajib memakai zona waktu, mis. +07:00')
+    return t
+
+def wait_until(t):
+    wait = (t - datetime.now(timezone.utc)).total_seconds()
+    if wait > MAX_WAIT_S:
+        die(f"terlalu awal: jam tayang {t.isoformat()} masih {wait / 3600:.1f} jam lagi (maks 5,75 jam). "
+            "Jalankan run baru dan Approve lebih dekat ke jam tayang.")
+    if wait < -2 * 3600:
+        die(f"jam tayang {t.isoformat()} sudah lewat lebih dari 2 jam; perbarui publish_at")
+    if wait > 0:
+        print(f"Menunggu jam tayang {t.isoformat()} ({wait / 60:.0f} menit lagi)...", flush=True)
+        while True:
+            rem = (t - datetime.now(timezone.utc)).total_seconds()
+            if rem <= 0: break
+            time.sleep(min(60, rem))
+        print("Jam tayang tiba, mulai posting.", flush=True)
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("post_dir")
@@ -61,6 +93,7 @@ def main():
     if DISCLAIMER not in cap: die("caption wajib memuat disclaimer edukasi umum")
     if HASHTAG not in cap: die("caption wajib memuat #logikatubuh")
     if len(cap) > 2200: die("caption lebih dari 2200 karakter")
+    pub_at = parse_publish_at(meta)
     w, h = jpeg_size(img)
     ratio = w / h
     if reels:
@@ -70,6 +103,7 @@ def main():
         if not (0.5 <= ratio <= 0.6): die(f"cover {w}x{h} bukan 9:16")
     elif not (0.8 <= ratio <= 1.91): die(f"rasio {w}x{h} di luar 4:5 .. 1.91:1")
     print(f"OK  {'reels' if reels else 'gambar'} {w}x{h}, caption {len(cap)} karakter")
+    if pub_at: print(f"OK  jam tayang terjadwal: {pub_at.isoformat()}")
 
     repo = os.environ.get("GITHUB_REPOSITORY", "OWNER/REPO")
     ref = os.environ.get("GITHUB_SHA") or os.environ.get("GITHUB_REF_NAME", "main")
@@ -90,6 +124,7 @@ def main():
     if a.dry_run:
         print("DRY RUN selesai. Tidak ada yang diposting."); return
     if not meta.get("approved"): die('meta.json belum "approved": true')
+    if pub_at: wait_until(pub_at)
 
     uid = os.environ.get("IG_USER_ID") or die("IG_USER_ID belum diisi")
     if reels:
