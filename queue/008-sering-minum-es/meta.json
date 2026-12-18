@@ -1,8 +1,9 @@
 {
-  "approved": false,
+  "approved": true,
   "type": "REELS",
   "needs_final_audio": false,
   "cover": "cover.jpg",
+  "publish_at": "2026-12-18T12:00:00+07:00",
   "alt_text": "Animasi clay: gelas air es di timbangan kalori menunjukkan nol, lalu berubah jadi es teh manis dengan kubus gula; dua lambung berdampingan membandingkan rasa kenyang dari makanan dan minuman; grafik percobaan permen vs minuman; empat sendok gula sebagai batas harian Kemenkes; karakter Bapak berkepala bohlam menyampaikan tagline.",
   "voice": "ElevenLabs eleven_v4, voice Gunawan, akun dede.rizal@gogomall.co.id, take utama 17 Des 15:24 WIB + CTA take 17 Des 15:50 WIB disambung; diputuskan Ris 17 Des 16:40 WIB: posting dengan VO ini"
 }
