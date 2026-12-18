@@ -1,9 +1,9 @@
 {
-  "approved": false,
+  "approved": true,
   "type": "REELS",
-  "needs_final_audio": true,
+  "needs_final_audio": false,
   "cover": "cover.jpg",
   "publish_at": "2026-12-20T12:00:00+07:00",
   "alt_text": "Animasi clay: pria berkaus hijau turun tangga sambil meringis memegang paha; meteran rasa pegal; serat otot clay dengan kerusakan kecil dan ujung saraf yang menyala oleh butiran zat oranye; dua kelompok mahasiswa menurunkan dumbel 12 kali dan 60 kali; grafik kekuatan turun berbeda tapi pegal saat ditekan hampir sama; penutup 'Pegal bukan meteran kerusakan'.",
-  "voice": "ElevenLabs eleven_v4, voice Gunawan, akun dede.rizal@gogomall.co.id, take Versi 1 18 Des 17:17 WIB, diselaraskan ke caption draf v1"
+  "voice": "ElevenLabs eleven_v4, voice Gunawan, akun dede.rizal@gogomall.co.id, take Versi 1 18 Des 17:17 WIB, diselaraskan ke caption draf v1; diputuskan Ris 18 Des 17:30 WIB: posting dengan VO ini"
 }
